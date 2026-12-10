@@ -1,0 +1,60 @@
+import { computeStats, filterAndSort, onThisDay } from '@/lib/stats';
+import { memory } from '../test/fixtures';
+
+describe('computeStats', () => {
+  it('shouldCountDistinctCitiesAndCountriesIgnoringCaseAndPlans', () => {
+    const stats = computeStats([
+      memory({ city: 'İzmir', country: 'Türkiye' }),
+      memory({ city: 'izmir ', country: 'türkiye' }),
+      memory({ city: 'Paris', country: 'Fransa', isFavorite: true }),
+      memory({ city: 'Tokyo', country: 'Japonya', isPlan: true }),
+    ]);
+    expect(stats.memoryCount).toBe(3);
+    expect(stats.planCount).toBe(1);
+    expect(stats.favoriteCount).toBe(1);
+    expect(stats.cityCount).toBe(2);
+    expect(stats.countryCount).toBe(2);
+    expect(stats.topCity).toBe('İzmir');
+    expect(stats.cityRanking[0]).toEqual({ city: 'İzmir', count: 2 });
+  });
+
+  it('shouldHandleNoMemories', () => {
+    const stats = computeStats([]);
+    expect(stats.cityCount).toBe(0);
+    expect(stats.topCity).toBeNull();
+  });
+});
+
+describe('onThisDay', () => {
+  it('shouldReturnOnlyPastYearsOnSameMonthDayExcludingPlans', () => {
+    const hit = memory({ day: '2022-03-15' });
+    const result = onThisDay(
+      [hit, memory({ day: '2025-03-15' }), memory({ day: '2022-03-16' }), memory({ day: '2021-03-15', isPlan: true })],
+      '2025-03-15',
+    );
+    expect(result).toEqual([hit]);
+  });
+});
+
+describe('filterAndSort', () => {
+  const a = memory({ title: 'Galata', city: 'İstanbul', day: '2024-01-01' });
+  const b = memory({ title: 'Louvre', city: 'Paris', day: '2024-05-01', isFavorite: true });
+  const c = memory({ title: 'Shibuya', city: 'Tokyo', day: '2026-09-01', isPlan: true });
+  const d = memory({ title: 'Fuji', city: 'Tokyo', day: '2026-07-01', isPlan: true });
+
+  it('shouldHidePlansFromAllAndShowThemSoonestFirstInPlans', () => {
+    expect(filterAndSort([a, b, c, d], '', 'all', 'newest')).toEqual([b, a]);
+    expect(filterAndSort([a, b, c, d], '', 'plans', 'newest')).toEqual([d, c]);
+  });
+
+  it('shouldSearchCaseInsensitivelyWithTurkishCharacters', () => {
+    expect(filterAndSort([a, b], 'istanbul', 'all', 'newest')).toEqual([a]);
+    expect(filterAndSort([a, b], 'LOUV', 'all', 'newest')).toEqual([b]);
+  });
+
+  it('shouldSortByCityAndFavorites', () => {
+    expect(filterAndSort([b, a], '', 'all', 'city').map((m) => m.city)).toEqual(['İstanbul', 'Paris']);
+    expect(filterAndSort([a, b], '', 'all', 'favorites')[0]).toBe(b);
+    expect(filterAndSort([a, b], '', 'favorites', 'newest')).toEqual([b]);
+  });
+});

@@ -45,6 +45,8 @@ const MIGRATIONS: string[] = [
     value  TEXT NOT NULL
   );
   `,
+  // v2: ISO 3166-1 alpha-2 code, so "Türkiye" and "Turkey" count as one country.
+  `ALTER TABLE memories ADD COLUMN country_code TEXT NOT NULL DEFAULT '';`,
 ];
 
 /** Opens the database once; concurrent callers share the same pending open. */

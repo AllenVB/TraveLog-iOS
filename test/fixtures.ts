@@ -11,6 +11,7 @@ export function memory(overrides: Partial<Memory> = {}): Memory {
     description: '',
     city: 'İstanbul',
     country: 'Türkiye',
+    countryCode: '',
     latitude: null,
     longitude: null,
     weather: null,

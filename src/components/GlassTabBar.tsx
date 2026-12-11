@@ -42,8 +42,10 @@ export function GlassTabBar({ tabs, active, progress, onSelect, onAdd }: Props) 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) }]}>
       <GlassContainer spacing={12} style={styles.row}>
+        {/* Tinted so the labels stay readable over photos and the map, not just dark screens. */}
         <GlassSurface
           interactive
+          tint={t.isDark ? 'rgba(18,20,26,0.72)' : 'rgba(255,255,255,0.78)'}
           style={styles.pill}
         >
           <View style={styles.pillInner} onLayout={(e: LayoutChangeEvent) => setPillWidth(e.nativeEvent.layout.width)}>

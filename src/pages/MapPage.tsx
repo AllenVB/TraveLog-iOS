@@ -38,6 +38,12 @@ export function MapPage({ visible }: { visible: boolean }) {
     [located],
   );
 
+  // Several memories in one city share a pin, so count places and memories separately.
+  const placeCount = useMemo(
+    () => new Set(located.map((m) => `${m.latitude.toFixed(3)},${m.longitude.toFixed(3)}`)).size,
+    [located],
+  );
+
   const cardWidth = width - 64;
 
   const fitAll = () => {
@@ -105,7 +111,9 @@ export function MapPage({ visible }: { visible: boolean }) {
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <GlassSurface style={styles.titlePill}>
           <Text style={[typo.headline, { color: t.text }]}>Gezi Haritam</Text>
-          <Text style={[typo.caption, { color: t.textSecondary }]}>{located.length} konum</Text>
+          <Text style={[typo.caption, { color: t.textSecondary }]}>
+            {placeCount === located.length ? `${placeCount} konum` : `${placeCount} konum · ${located.length} anı`}
+          </Text>
         </GlassSurface>
         <GlassButton icon="map" label="Tüm konumları göster" onPress={fitAll} />
       </View>

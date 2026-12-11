@@ -40,4 +40,4 @@ TraveLog 13 yaş altındaki çocuklardan bilerek veri toplamaz; zaten hiçbir ku
 
 ## İletişim
 
-Sorular için: _destek e-posta adresini buraya yaz_
+Sorular, destek ve geri bildirim için: suleymanarli0666@gmail.com

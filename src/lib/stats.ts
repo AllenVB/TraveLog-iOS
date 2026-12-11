@@ -13,11 +13,59 @@ export type Stats = {
 
 const norm = (s: string) => s.trim().toLocaleLowerCase('tr');
 
+/** Lower-case, accent-free form: "Türkiye", "TURKIYE" and "türkiye " all become "turkiye". */
+const fold = (s: string) =>
+  norm(s)
+    .replace(/ı/g, 'i')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ');
+
+/** Turkish and English names of common destinations, for memories saved without a country code. */
+const COUNTRY_ALIASES: Record<string, string> = {
+  turkiye: 'TR', turkey: 'TR', 'republic of turkiye': 'TR',
+  almanya: 'DE', germany: 'DE', deutschland: 'DE',
+  fransa: 'FR', france: 'FR',
+  italya: 'IT', italy: 'IT', italia: 'IT',
+  ispanya: 'ES', spain: 'ES', espana: 'ES',
+  yunanistan: 'GR', greece: 'GR',
+  ingiltere: 'GB', 'birlesik krallik': 'GB', 'united kingdom': 'GB', england: 'GB',
+  hollanda: 'NL', netherlands: 'NL',
+  'amerika birlesik devletleri': 'US', abd: 'US', 'united states': 'US', usa: 'US',
+  gurcistan: 'GE', georgia: 'GE',
+  azerbaycan: 'AZ', azerbaijan: 'AZ',
+  'kuzey kibris turk cumhuriyeti': 'CY-N', kktc: 'CY-N',
+  'kibris cumhuriyeti': 'CY', kibris: 'CY', cyprus: 'CY',
+  bulgaristan: 'BG', bulgaria: 'BG',
+  macaristan: 'HU', hungary: 'HU',
+  avusturya: 'AT', austria: 'AT',
+  isvicre: 'CH', switzerland: 'CH',
+  'birlesik arap emirlikleri': 'AE', bae: 'AE', 'united arab emirates': 'AE',
+  japonya: 'JP', japan: 'JP',
+};
+
+/**
+ * A stable key per country: the ISO code when known, else a code recovered from the name
+ * (aliases, or a name another memory saved together with its code), else the folded name.
+ */
+function countryKeys(memories: Memory[]): string[] {
+  const codeByName = new Map<string, string>();
+  for (const m of memories) {
+    if (m.countryCode && m.country.trim()) codeByName.set(fold(m.country), m.countryCode.toUpperCase());
+  }
+  return memories.flatMap((m) => {
+    if (m.countryCode) return [m.countryCode.toUpperCase()];
+    if (!m.country.trim()) return [];
+    const name = fold(m.country);
+    return [COUNTRY_ALIASES[name] ?? codeByName.get(name) ?? name];
+  });
+}
+
 /** Counts distinct cities and countries independently, ignoring plans and case. */
 export function computeStats(memories: Memory[]): Stats {
   const visited = memories.filter((m) => !m.isPlan);
   const cities = new Map<string, { city: string; count: number }>();
-  const countries = new Set<string>();
+  const countries = new Set(countryKeys(visited));
   for (const m of visited) {
     if (m.city.trim()) {
       const key = norm(m.city);
@@ -25,7 +73,6 @@ export function computeStats(memories: Memory[]): Stats {
       if (entry) entry.count++;
       else cities.set(key, { city: m.city.trim(), count: 1 });
     }
-    if (m.country.trim()) countries.add(norm(m.country));
   }
   const cityRanking = [...cities.values()].sort((a, b) => b.count - a.count || a.city.localeCompare(b.city, 'tr'));
   return {

@@ -18,6 +18,25 @@ describe('computeStats', () => {
     expect(stats.cityRanking[0]).toEqual({ city: 'İzmir', count: 2 });
   });
 
+  it('shouldCountOneCountryWhenSameCountryIsNamedDifferently', () => {
+    const stats = computeStats([
+      memory({ city: 'Ankara', country: 'Türkiye', countryCode: 'TR' }),
+      memory({ city: 'Bandırma', country: 'Turkey', countryCode: '' }),
+      memory({ city: 'Bursa', country: 'TURKIYE ', countryCode: '' }),
+      memory({ city: 'İzmir', country: 'Türkiye', countryCode: 'tr' }),
+    ]);
+    expect(stats.countryCount).toBe(1);
+  });
+
+  it('shouldRecoverCodeFromAnotherMemoryWhenNameIsNotAnAlias', () => {
+    const stats = computeStats([
+      memory({ city: 'Lizbon', country: 'Portekiz', countryCode: 'PT' }),
+      memory({ city: 'Porto', country: 'portekiz', countryCode: '' }),
+      memory({ city: 'Viyana', country: 'Avusturya', countryCode: 'AT' }),
+    ]);
+    expect(stats.countryCount).toBe(2);
+  });
+
   it('shouldHandleNoMemories', () => {
     const stats = computeStats([]);
     expect(stats.cityCount).toBe(0);

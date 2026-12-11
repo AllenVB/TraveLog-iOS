@@ -10,6 +10,8 @@ export type Memory = {
   description: string;
   city: string;
   country: string;
+  /** ISO 3166-1 alpha-2 code ('TR'), or '' when the country was typed by hand. */
+  countryCode: string;
   latitude: number | null;
   longitude: number | null;
   weather: string | null;
@@ -28,6 +30,7 @@ export type MemoryInput = {
   description: string;
   city: string;
   country: string;
+  countryCode: string;
   latitude: number | null;
   longitude: number | null;
   weather: string | null;
@@ -43,6 +46,7 @@ type MemoryRow = {
   description: string;
   city: string;
   country: string;
+  country_code: string;
   latitude: number | null;
   longitude: number | null;
   weather: string | null;
@@ -59,6 +63,7 @@ function fromRow(row: MemoryRow, photos: string[]): Memory {
     description: row.description,
     city: row.city,
     country: row.country,
+    countryCode: row.country_code,
     latitude: row.latitude,
     longitude: row.longitude,
     weather: row.weather,
@@ -115,6 +120,7 @@ export async function saveMemory(input: MemoryInput, id?: number): Promise<numbe
       input.description,
       input.city,
       input.country,
+      input.countryCode.toUpperCase(),
       input.latitude,
       input.longitude,
       input.weather,
@@ -123,7 +129,7 @@ export async function saveMemory(input: MemoryInput, id?: number): Promise<numbe
     ];
     if (id) {
       await db.runAsync(
-        `UPDATE memories SET title = ?, description = ?, city = ?, country = ?, latitude = ?,
+        `UPDATE memories SET title = ?, description = ?, city = ?, country = ?, country_code = ?, latitude = ?,
            longitude = ?, weather = ?, day = ?, is_plan = ? WHERE id = ?`,
         ...values,
         id,
@@ -137,8 +143,8 @@ export async function saveMemory(input: MemoryInput, id?: number): Promise<numbe
       await db.runAsync('DELETE FROM places WHERE memory_id = ?', id);
     } else {
       const res = await db.runAsync(
-        `INSERT INTO memories (title, description, city, country, latitude, longitude, weather, day,
-           is_plan, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO memories (title, description, city, country, country_code, latitude, longitude, weather,
+           day, is_plan, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ...values,
         Date.now(),
       );

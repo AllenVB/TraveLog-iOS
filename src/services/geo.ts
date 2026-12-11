@@ -10,6 +10,7 @@ import { fetchJson } from './http';
 export type CityMatch = {
   name: string;
   country: string;
+  countryCode: string;
   latitude: number;
   longitude: number;
   admin: string | null;
@@ -19,6 +20,7 @@ type GeocodingResponse = {
   results?: {
     name: string;
     country?: string;
+    country_code?: string;
     latitude: number;
     longitude: number;
     admin1?: string;
@@ -35,6 +37,7 @@ export async function searchCities(query: string): Promise<CityMatch[]> {
   return (data.results ?? []).map((r) => ({
     name: r.name,
     country: r.country ?? '',
+    countryCode: r.country_code ?? '',
     latitude: r.latitude,
     longitude: r.longitude,
     admin: r.admin1 ?? null,
@@ -111,7 +114,7 @@ export async function weatherFor(lat: number, lon: number, day: DayString): Prom
   return `${prefix}${emoji} ${Math.round(d.temperature_2m_min[0])}°–${Math.round(d.temperature_2m_max[0])}°C · ${label}`;
 }
 
-export type CurrentPlace = { city: string; country: string; latitude: number; longitude: number };
+export type CurrentPlace = { city: string; country: string; countryCode: string; latitude: number; longitude: number };
 
 /**
  * Asks for when-in-use location permission (only when the user taps "use my location")
@@ -134,6 +137,7 @@ export async function locateMe(): Promise<CurrentPlace | 'denied' | null> {
   return {
     city: place.city ?? place.subregion ?? place.region ?? '',
     country: place.country ?? '',
+    countryCode: place.isoCountryCode ?? '',
     latitude: pos.coords.latitude,
     longitude: pos.coords.longitude,
   };

@@ -181,6 +181,9 @@ export default function SettingsScreen() {
           </Pressable>
         </Group>
 
+        <Text style={[typo.caption, { color: t.textTertiary, textAlign: 'center', marginTop: 8, lineHeight: 16 }]}>
+          Hava durumu: Open-Meteo.com (CC BY 4.0){'\n'}Yer verileri: © OpenStreetMap katkıcıları (ODbL), Wikipedia (CC BY-SA)
+        </Text>
         <Text style={[typo.caption, { color: t.textTertiary, textAlign: 'center', marginTop: 8 }]}>TraveLog {version}</Text>
       </ScrollView>
     </View>

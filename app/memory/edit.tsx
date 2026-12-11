@@ -46,6 +46,7 @@ export default function EditMemoryScreen() {
   const [description, setDescription] = useState('');
   const [city, setCity] = useState('');
   const [country, setCountry] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [coords, setCoords] = useState<Coords | null>(null);
   const [day, setDay] = useState<DayString>(today());
   const [isPlan, setIsPlan] = useState(false);
@@ -77,6 +78,7 @@ export default function EditMemoryScreen() {
         setDescription(m.description);
         setCity(m.city);
         setCountry(m.country);
+        setCountryCode(m.countryCode);
         setCoords(m.latitude != null && m.longitude != null ? { latitude: m.latitude, longitude: m.longitude } : null);
         setDay(m.day);
         setIsPlan(m.isPlan);
@@ -137,9 +139,10 @@ export default function EditMemoryScreen() {
     }
   };
 
-  const applyPlace = (name: string, countryName: string, c: Coords) => {
+  const applyPlace = (name: string, countryName: string, code: string, c: Coords) => {
     setCity(name);
     setCountry(countryName);
+    setCountryCode(code);
     setCoords(c);
     setSuggestions([]);
     touch();
@@ -150,7 +153,7 @@ export default function EditMemoryScreen() {
   const pickSuggestion = (s: CityMatch) => {
     haptic('select');
     setCityFocused(false);
-    applyPlace(s.name, s.country, { latitude: s.latitude, longitude: s.longitude });
+    applyPlace(s.name, s.country, s.countryCode, { latitude: s.latitude, longitude: s.longitude });
   };
 
   const fillFromMyLocation = async () => {
@@ -160,7 +163,7 @@ export default function EditMemoryScreen() {
       const res = await locateMe();
       if (res === 'denied') explainDenied('Konum');
       else if (res === null) Alert.alert('Konum bulunamadı', 'Şehri elle yazabilirsin.');
-      else applyPlace(res.city, res.country, res);
+      else applyPlace(res.city, res.country, res.countryCode, res);
     } catch {
       Alert.alert('Konum alınamadı', 'Konum servislerinin açık olduğundan emin ol.');
     } finally {
@@ -242,12 +245,16 @@ export default function EditMemoryScreen() {
     try {
       let finalCoords = coords;
       let finalCountry = country.trim();
+      let finalCode = countryCode;
       // A typed (not picked) city still gets a map pin when we can resolve it.
       if (!finalCoords && city.trim()) {
         const [match] = await searchCities(city).catch(() => [] as CityMatch[]);
         if (match) {
           finalCoords = { latitude: match.latitude, longitude: match.longitude };
-          finalCountry = finalCountry || match.country;
+          if (!finalCountry) {
+            finalCountry = match.country;
+            finalCode = match.countryCode;
+          }
         }
       }
       await save(
@@ -256,6 +263,8 @@ export default function EditMemoryScreen() {
           description: description.trim(),
           city: city.trim(),
           country: finalCountry,
+          // The code only describes the name it came with; a hand-edited country drops it.
+          countryCode: finalCountry ? finalCode : '',
           latitude: finalCoords?.latitude ?? null,
           longitude: finalCoords?.longitude ?? null,
           weather,
@@ -315,7 +324,8 @@ export default function EditMemoryScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 130 + insets.bottom }}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
         >
@@ -397,7 +407,7 @@ export default function EditMemoryScreen() {
           <Text style={[styles.label, { color: t.textSecondary }]}>Ülke</Text>
           <TextInput
             value={country}
-            onChangeText={(v) => (setCountry(v), touch())}
+            onChangeText={(v) => (setCountry(v), setCountryCode(''), touch())}
             placeholder="Ülke"
             placeholderTextColor={t.textTertiary}
             style={input}
@@ -523,20 +533,25 @@ export default function EditMemoryScreen() {
             <GlassButton icon="plus" label="Yer ekle" onPress={addCustomPlace} />
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
 
-      {/* Save bar within thumb reach */}
-      <View style={[styles.saveBar, { paddingBottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
-        <GlassSurface style={styles.saveGlass}>
+        {/*
+          Save bar within thumb reach. It sits below the ScrollView in normal layout (not as an
+          overlay), so it never covers a field; inside the KeyboardAvoidingView it rides above the keyboard.
+        */}
+        <View
+          style={[
+            styles.saveBar,
+            { paddingBottom: Math.max(insets.bottom, 12), backgroundColor: t.background, borderColor: t.border },
+          ]}
+        >
           <Button
             title={saving ? 'Kaydediliyor…' : editingId ? 'Değişiklikleri kaydet' : isPlan ? 'Planı kaydet' : 'Anıyı kaydet'}
             icon="checkmark"
             onPress={() => void submit()}
             disabled={saving}
-            style={{ flex: 1 }}
           />
-        </GlassSurface>
-      </View>
+        </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -595,6 +610,5 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   customRow: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 12 },
-  saveBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
-  saveGlass: { borderRadius: radius.lg, padding: 8, flexDirection: 'row' },
+  saveBar: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
 });

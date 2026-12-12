@@ -1,6 +1,7 @@
 import type { Memory } from '@/db/memories';
+import { CONTINENTS } from './continents';
 import { daysBetween, yearOf, type DayString } from './dates';
-import { countryKeyResolver, norm } from './stats';
+import { computeStats, countryKeyResolver, norm } from './stats';
 
 /** UN members plus the two observer states. */
 export const WORLD_COUNTRIES = 195;
@@ -113,4 +114,34 @@ export function yearlyRecap(memories: Memory[]): YearRecap[] {
   return [...years]
     .map(([year, e]) => ({ year, memories: e.memories, cities: e.cities.size, countries: e.countries.size }))
     .sort((a, b) => b.year - a.year);
+}
+
+export type ContinentProgress = { name: string; visited: number; total: number };
+export type Badge = { id: string; title: string; hint: string; value: number; target: number };
+
+export function continentProgress(countries: VisitedCountry[]): ContinentProgress[] {
+  const keys = new Set(countries.map((c) => c.key));
+  return CONTINENTS.map((c) => ({ name: c.name, visited: c.codes.filter((code) => keys.has(code)).length, total: c.codes.length }));
+}
+
+/** Achievements with their current progress; `value` is capped at `target`. Earned ones come first. */
+export function badges(memories: Memory[]): Badge[] {
+  const stats = computeStats(memories);
+  const continents = continentProgress(visitedCountries(memories)).filter((c) => c.visited > 0).length;
+  const distance = travelDistanceKm(memories);
+  const photos = timeline(memories).reduce((sum, m) => sum + m.photos.length, 0);
+  const list: Badge[] = [
+    { id: 'first', title: 'İlk adım', hint: 'İlk anını ekle', value: stats.memoryCount, target: 1 },
+    { id: 'city5', title: 'Şehir avcısı', hint: '5 şehir gez', value: stats.cityCount, target: 5 },
+    { id: 'city20', title: 'Şehir ustası', hint: '20 şehir gez', value: stats.cityCount, target: 20 },
+    { id: 'abroad', title: 'Sınır ötesi', hint: '2 ülke gör', value: stats.countryCount, target: 2 },
+    { id: 'country10', title: 'Dünya gezgini', hint: '10 ülke gör', value: stats.countryCount, target: 10 },
+    { id: 'continent2', title: 'Kıta atlayan', hint: '2 kıtaya ayak bas', value: continents, target: 2 },
+    { id: 'km1000', title: 'Uzun yol', hint: 'Anıların arası 1.000 km', value: distance, target: 1000 },
+    { id: 'km40000', title: 'Devriâlem', hint: 'Dünyanın çevresi: 40.000 km', value: distance, target: 40000 },
+    { id: 'photo50', title: 'Fotoğrafçı', hint: '50 fotoğraf biriktir', value: photos, target: 50 },
+  ];
+  return list
+    .map((b) => ({ ...b, value: Math.min(b.value, b.target) }))
+    .sort((a, b) => Number(b.value >= b.target) - Number(a.value >= a.target));
 }

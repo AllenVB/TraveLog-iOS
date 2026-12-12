@@ -4,7 +4,16 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Memory } from '@/db/memories';
 import { formatDay } from '@/lib/dates';
-import { travelDays, travelDistanceKm, trips, visitedCountries, WORLD_COUNTRIES, yearlyRecap } from '@/lib/travel';
+import {
+  badges,
+  continentProgress,
+  travelDays,
+  travelDistanceKm,
+  trips,
+  visitedCountries,
+  WORLD_COUNTRIES,
+  yearlyRecap,
+} from '@/lib/travel';
 import { photoUri } from '@/services/photos';
 import { radius, type as typo, useTheme } from '@/theme';
 import { Icon } from './Icon';
@@ -21,6 +30,7 @@ export function TravelSummary({ memories }: { memories: Memory[] }) {
       days: travelDays(memories),
       trips: trips(memories),
       years: yearlyRecap(memories),
+      badges: badges(memories),
     }),
     [memories],
   );
@@ -57,6 +67,19 @@ export function TravelSummary({ memories }: { memories: Memory[] }) {
             ))}
           </View>
         ) : null}
+        <View style={styles.continents}>
+          {continentProgress(data.countries).map((c) => (
+            <View key={c.name} style={styles.continent}>
+              <Text style={[typo.caption, { color: t.text, width: 108 }]}>{c.name}</Text>
+              <View style={[styles.continentTrack, { backgroundColor: t.surfaceRaised }]}>
+                <View style={[styles.fill, { width: `${(c.visited / c.total) * 100}%`, backgroundColor: t.sky }]} />
+              </View>
+              <Text style={[typo.caption, { color: t.textSecondary, width: 44, textAlign: 'right' }]}>
+                {c.visited}/{c.total}
+              </Text>
+            </View>
+          ))}
+        </View>
         <View style={[styles.totals, { borderColor: t.border }]}>
           <View style={styles.total}>
             <Text style={[typo.title, { color: t.text }]}>{data.days}</Text>
@@ -66,6 +89,39 @@ export function TravelSummary({ memories }: { memories: Memory[] }) {
             <Text style={[typo.title, { color: t.text }]}>{data.distance.toLocaleString('tr-TR')} km</Text>
             <Text style={[typo.caption, { color: t.textSecondary }]}>anılar arası (kuş uçuşu)</Text>
           </View>
+        </View>
+      </Card>
+
+      <Card style={styles.card}>
+        <SectionTitle
+          action={
+            <Text style={[typo.caption, { color: t.textSecondary }]}>
+              {data.badges.filter((b) => b.value >= b.target).length}/{data.badges.length}
+            </Text>
+          }
+        >
+          Rozetler
+        </SectionTitle>
+        <View style={styles.badges}>
+          {data.badges.map((b) => {
+            const earned = b.value >= b.target;
+            return (
+              <View
+                key={b.id}
+                accessible
+                accessibilityLabel={`${b.title}, ${b.hint}, ${earned ? 'kazanıldı' : `${b.value} / ${b.target}`}`}
+                style={[styles.badge, { borderColor: earned ? t.accent : t.border, opacity: earned ? 1 : 0.6 }]}
+              >
+                <Icon name={earned ? 'checkmark.circle.fill' : 'circle'} size={20} color={earned ? t.accent : t.textTertiary} />
+                <Text style={[typo.caption, { color: t.text }]} numberOfLines={1}>
+                  {b.title}
+                </Text>
+                <Text style={[typo.micro, { color: t.textSecondary, textAlign: 'center' }]} numberOfLines={2}>
+                  {earned ? b.hint : `${b.value.toLocaleString('tr-TR')} / ${b.target.toLocaleString('tr-TR')}`}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </Card>
 
@@ -139,5 +195,10 @@ const styles = StyleSheet.create({
   trip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   cover: { width: 52, height: 52, borderRadius: radius.sm },
   noCover: { alignItems: 'center', justifyContent: 'center' },
+  continents: { marginTop: 14, gap: 8 },
+  continent: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  continentTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  badge: { width: '31%', flexGrow: 1, alignItems: 'center', gap: 4, padding: 10, borderRadius: radius.md, borderWidth: 1 },
   year: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
 });

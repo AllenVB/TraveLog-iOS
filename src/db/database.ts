@@ -47,6 +47,16 @@ const MIGRATIONS: string[] = [
   `,
   // v2: ISO 3166-1 alpha-2 code, so "Türkiye" and "Turkey" count as one country.
   `ALTER TABLE memories ADD COLUMN country_code TEXT NOT NULL DEFAULT '';`,
+  // v3: packing list of a trip plan.
+  `
+  CREATE TABLE checklist_items (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    memory_id  INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    is_done    INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_checklist_memory ON checklist_items(memory_id);
+  `,
 ];
 
 /** Opens the database once; concurrent callers share the same pending open. */

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from '@/components/Glass';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
+import { PackingList } from '@/components/PackingList';
 import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
 import { getMemory, markPlanDone, setPlaceVisited, type MemoryDetail } from '@/db/memories';
 import { daysBetween, formatDay, today } from '@/lib/dates';
@@ -103,6 +104,9 @@ export default function MemoryDetailScreen() {
     <View style={{ flex: 1, backgroundColor: t.background }}>
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
@@ -207,6 +211,8 @@ export default function MemoryDetailScreen() {
               ))}
             </Card>
           ) : null}
+
+          <PackingList memoryId={m.id} isPlan={m.isPlan} />
 
           {m.latitude != null && m.longitude != null ? (
             <View style={styles.mapWrap}>

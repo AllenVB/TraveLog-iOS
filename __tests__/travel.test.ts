@@ -1,4 +1,5 @@
-import { flagOf, travelDays, travelDistanceKm, trips, visitedCountries, yearlyRecap } from '@/lib/travel';
+import { CONTINENTS } from '@/lib/continents';
+import { badges, continentProgress, flagOf, travelDays, travelDistanceKm, trips, visitedCountries, WORLD_COUNTRIES, yearlyRecap } from '@/lib/travel';
 import { memory } from '../test/fixtures';
 
 describe('visitedCountries', () => {
@@ -67,5 +68,40 @@ describe('yearlyRecap', () => {
       { year: 2024, memories: 1, cities: 1, countries: 1 },
     ]);
     expect(travelDays(data)).toBe(2);
+  });
+});
+
+describe('continentProgress', () => {
+  it('shouldCoverEveryCountryExactlyOnce', () => {
+    const codes = CONTINENTS.flatMap((c) => c.codes);
+    expect(codes).toHaveLength(WORLD_COUNTRIES);
+    expect(new Set(codes).size).toBe(WORLD_COUNTRIES);
+  });
+
+  it('shouldCountVisitedCountriesPerContinent', () => {
+    const progress = continentProgress(
+      visitedCountries([memory({ countryCode: 'TR' }), memory({ country: 'Fransa', countryCode: 'FR' })]),
+    );
+    expect(progress.filter((c) => c.visited > 0).map((c) => [c.name, c.visited])).toEqual([
+      ['Avrupa', 1],
+      ['Asya', 1],
+    ]);
+  });
+});
+
+describe('badges', () => {
+  it('shouldListEarnedBadgesFirstAndCapProgress', () => {
+    const list = badges([
+      memory({ countryCode: 'TR', photos: ['a.jpg'] }),
+      memory({ city: 'Paris', country: 'Fransa', countryCode: 'FR' }),
+      memory({ countryCode: 'JP', country: 'Japonya', isPlan: true }),
+    ]);
+    expect(list.filter((b) => b.value >= b.target).map((b) => b.id)).toEqual(['first', 'abroad', 'continent2']);
+    expect(list.slice(0, 3).every((b) => b.value === b.target)).toBe(true);
+    expect(list.find((b) => b.id === 'photo50')?.value).toBe(1);
+  });
+
+  it('shouldEarnNothingWithoutMemories', () => {
+    expect(badges([]).every((b) => b.value === 0)).toBe(true);
   });
 });

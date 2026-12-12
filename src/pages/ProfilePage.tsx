@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SpendingSummary } from '@/components/Expenses';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/PressableScale';
@@ -106,6 +107,7 @@ export function ProfilePage() {
       </View>
 
       <TravelSummary memories={memories} />
+      <SpendingSummary />
 
       {stats.cityRanking.length > 0 ? (
         <Card style={{ marginTop: 16 }}>

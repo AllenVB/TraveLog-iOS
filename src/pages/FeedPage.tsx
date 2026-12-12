@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Animated, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from '@/components/Glass';
 import { GlassButton } from '@/components/GlassButton';
@@ -11,7 +11,7 @@ import { Button, Chip, EmptyState } from '@/components/ui';
 import type { Memory } from '@/db/memories';
 import { yearOf, today } from '@/lib/dates';
 import { confirmDelete, shareMemory, showSheet } from '@/lib/sheet';
-import { computeStats, filterAndSort, onThisDay, type Filter, type SortMode } from '@/lib/stats';
+import { computeStats, filterAndSort, onThisDay, topTags, type Filter, type SortMode } from '@/lib/stats';
 import { useApp } from '@/state/AppState';
 import { radius, TAB_BAR_HEIGHT, type as typo, useTheme } from '@/theme';
 
@@ -41,6 +41,10 @@ export function FeedPage({ onAdd }: { onAdd: () => void }) {
   const [scrollY] = useState(() => new Animated.Value(0));
 
   const stats = useMemo(() => computeStats(memories), [memories]);
+  const tags = useMemo(() => {
+    const list = topTags(filterAndSort(memories, '', filter, 'newest')); // only tags of what this view shows
+    return query.startsWith('#') && !list.includes(query) ? [query, ...list] : list; // keep the active tag tappable
+  }, [memories, filter, query]);
   const memoriesToday = useMemo(() => onThisDay(memories), [memories]);
   const data = useMemo(() => filterAndSort(memories, query, filter, sort), [memories, query, filter, sort]);
 
@@ -156,6 +160,20 @@ export function FeedPage({ onAdd }: { onAdd: () => void }) {
         <Chip label="Favoriler" color={t.favorite} selected={filter === 'favorites'} onPress={() => (haptic('select'), setFilter('favorites'))} />
         <Chip label="Planlar" color={t.plan} selected={filter === 'plans'} onPress={() => (haptic('select'), setFilter('plans'))} />
       </View>
+
+      {tags.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tags}>
+          {tags.map((tag) => (
+            <Chip
+              key={tag}
+              label={tag}
+              color={t.sky}
+              selected={query === tag}
+              onPress={() => (haptic('select'), setQuery(query === tag ? '' : tag))}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
     </View>
   );
 
@@ -237,5 +255,6 @@ const styles = StyleSheet.create({
   otdTitle: { color: '#fff', fontWeight: '800', fontSize: 15 },
   otdBody: { color: 'rgba(255,255,255,0.9)', fontSize: 13, marginTop: 2 },
   chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 16 },
+  tags: { gap: 8, paddingHorizontal: 16, paddingBottom: 16 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

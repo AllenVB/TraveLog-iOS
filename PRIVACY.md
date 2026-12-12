@@ -1,6 +1,6 @@
 # TraveLog — Gizlilik Politikası
 
-_Son güncelleme: 10 Aralık 2026_
+_Son güncelleme: 12 Aralık 2026_
 
 TraveLog, gezi anılarını kaydetmen için tasarlanmış bir uygulamadır. Gizliliğin varsayılan olarak korunur.
 
@@ -11,6 +11,10 @@ TraveLog, gezi anılarını kaydetmen için tasarlanmış bir uygulamadır. Gizl
 ## Cihazında saklananlar
 
 Anıların, fotoğrafların, planların ve profil bilgilerin yalnızca senin cihazında, uygulamanın kendi alanında saklanır. Uygulamayı sildiğinde ya da **Ayarlar → Tüm verileri sil** seçeneğini kullandığında bu veriler kalıcı olarak silinir.
+
+## Yedekleme
+
+**Ayarlar → Yedek al** ile anıların ve fotoğrafların tek bir dosyaya yazılır ve dosyayı nereye kaydedeceğini sen seçersin. Bu dosya şifrelenmez; kimlerle paylaştığın senin sorumluluğundadır. TraveLog yedeği hiçbir sunucuya göndermez.
 
 ## İzinler ve kullanım amaçları
 

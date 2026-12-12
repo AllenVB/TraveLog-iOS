@@ -57,6 +57,18 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_checklist_memory ON checklist_items(memory_id);
   `,
+  // v4: trip expenses; amounts are stored in hundredths to avoid rounding drift.
+  `
+  CREATE TABLE expenses (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    memory_id  INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+    amount     INTEGER NOT NULL,
+    currency   TEXT    NOT NULL,
+    category   TEXT    NOT NULL,
+    note       TEXT    NOT NULL DEFAULT ''
+  );
+  CREATE INDEX idx_expenses_memory ON expenses(memory_id);
+  `,
 ];
 
 /** Opens the database once; concurrent callers share the same pending open. */

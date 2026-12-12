@@ -1,4 +1,4 @@
-import { computeStats, filterAndSort, onThisDay } from '@/lib/stats';
+import { computeStats, filterAndSort, onThisDay, tagsOf, topTags } from '@/lib/stats';
 import { memory } from '../test/fixtures';
 
 describe('computeStats', () => {
@@ -75,5 +75,23 @@ describe('filterAndSort', () => {
     expect(filterAndSort([b, a], '', 'all', 'city').map((m) => m.city)).toEqual(['İstanbul', 'Paris']);
     expect(filterAndSort([a, b], '', 'all', 'favorites')[0]).toBe(b);
     expect(filterAndSort([a, b], '', 'favorites', 'newest')).toEqual([b]);
+  });
+});
+
+describe('hashtags', () => {
+  const list = [
+    memory({ id: 901, description: 'Harika #Yemek ve #deniz.' }),
+    memory({ id: 902, title: '#yemek turu', description: '#yemekler #yemek' }),
+    memory({ id: 903, description: 'etiketsiz' }),
+  ];
+
+  it('shouldCollectTagsOnceAndRankByUse', () => {
+    expect(tagsOf(list[0])).toEqual(['#yemek', '#deniz']);
+    expect(topTags(list)).toEqual(['#yemek', '#deniz', '#yemekler']);
+  });
+
+  it('shouldMatchWholeTagsOnly', () => {
+    expect(filterAndSort(list, '#deniz', 'all', 'newest').map((m) => m.id)).toEqual([901]);
+    expect(filterAndSort(list, '#yeme', 'all', 'newest')).toEqual([]);
   });
 });

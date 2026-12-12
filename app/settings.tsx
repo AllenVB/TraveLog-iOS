@@ -5,11 +5,13 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ui';
+import { BackupError } from '@/lib/backup';
+import { exportBackup, importBackup } from '@/services/backup';
 import { requestNotificationPermission } from '@/services/notifications';
 import { useApp } from '@/state/AppState';
 import { radius, type as typo, useTheme } from '@/theme';
@@ -40,10 +42,11 @@ const STATUS_TEXT: Record<PermissionRow['status'], string> = {
 export default function SettingsScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { profile, preferences, updateProfile, updatePreferences, wipeAll, memories, haptic } = useApp();
+  const { profile, preferences, updateProfile, updatePreferences, wipeAll, refresh, memories, haptic } = useApp();
   const [name, setName] = useState(profile.name);
   const [homeCity, setHomeCity] = useState(profile.homeCity);
   const [permissions, setPermissions] = useState<PermissionRow[]>([]);
+  const [busy, setBusy] = useState<'export' | 'import' | null>(null);
 
   const refreshPermissions = useCallback(() => {
     void readPermissions().then(setPermissions);
@@ -92,6 +95,48 @@ export default function SettingsScreen() {
     haptic('select');
     await updatePreferences({ remindersEnabled: value });
   };
+
+  const runBackup = async (kind: 'export' | 'import') => {
+    if (busy) return;
+    setBusy(kind);
+    try {
+      if (kind === 'export') {
+        await exportBackup(profile);
+        return;
+      }
+      const result = await importBackup(profile);
+      if (!result) return;
+      if (result.profile) {
+        await updateProfile(result.profile);
+        setName(result.profile.name);
+        setHomeCity(result.profile.homeCity);
+      }
+      await refresh();
+      haptic('success');
+      Alert.alert(
+        'Geri yükleme tamam',
+        `${result.added} anı eklendi.${result.skipped > 0 ? ` ${result.skipped} anı zaten vardı.` : ''}`,
+      );
+    } catch (e) {
+      console.warn('Backup failed', e);
+      Alert.alert(
+        kind === 'export' ? 'Yedek alınamadı' : 'Geri yüklenemedi',
+        e instanceof BackupError ? e.message : 'Beklenmeyen bir hata oluştu. Cihazda yeterli boş alan olduğundan emin ol.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const confirmExport = () =>
+    Alert.alert(
+      'Yedek al',
+      'Yedek dosyası anılarını ve fotoğraflarını şifresiz içerir. Yalnızca güvendiğin bir yere kaydet (ör. Dosyalar veya iCloud Drive).',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Devam', onPress: () => void runBackup('export') },
+      ],
+    );
 
   const wipe = () =>
     Alert.alert(
@@ -175,7 +220,25 @@ export default function SettingsScreen() {
             sunucuya göndermez ve seni takip etmez. Hava durumu ve yer önerileri için yalnızca seçtiğin şehrin
             koordinatları Open-Meteo, OpenStreetMap ve Wikipedia{"'"}ya gönderilir.
           </Text>
-          <Pressable onPress={wipe} style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}>
+          {(
+            [
+              { kind: 'export', icon: 'square.and.arrow.up', label: 'Yedek al', onPress: confirmExport },
+              { kind: 'import', icon: 'square.and.arrow.down', label: 'Yedekten geri yükle', onPress: () => void runBackup('import') },
+            ] as const
+          ).map((action) => (
+            <Pressable
+              key={action.kind}
+              onPress={action.onPress}
+              disabled={busy !== null}
+              accessibilityRole="button"
+              style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}
+            >
+              <Icon name={action.icon} size={18} color={t.accent} />
+              <Text style={[typo.body, { color: t.accent, flex: 1, marginLeft: 10 }]}>{action.label}</Text>
+              {busy === action.kind ? <ActivityIndicator color={t.accent} /> : null}
+            </Pressable>
+          ))}
+          <Pressable onPress={wipe} disabled={busy !== null} style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}>
             <Icon name="trash" size={18} color="#FF453A" />
             <Text style={[typo.body, { color: '#FF453A', flex: 1, marginLeft: 10 }]}>Tüm verileri sil</Text>
           </Pressable>

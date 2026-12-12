@@ -93,6 +93,23 @@ export function onThisDay(memories: Memory[], day: DayString = today()): Memory[
   return memories.filter((m) => !m.isPlan && monthDay(m.day) === monthDay(day) && yearOf(m.day) < yearOf(day));
 }
 
+const HASHTAG = /#[^\s#.,;:!?()"']+/g;
+
+/** Hashtags written in a memory's title or story, lower-cased and without repeats. */
+export function tagsOf(m: Memory): string[] {
+  return [...new Set((`${m.title} ${m.description}`.match(HASHTAG) ?? []).map(norm))];
+}
+
+/** Most used hashtags first. */
+export function topTags(memories: Memory[], limit = 12): string[] {
+  const counts = new Map<string, number>();
+  for (const m of memories) for (const tag of tagsOf(m)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'))
+    .slice(0, limit)
+    .map(([tag]) => tag);
+}
+
 export type SortMode = 'newest' | 'oldest' | 'city' | 'favorites';
 export type Filter = 'all' | 'favorites' | 'plans';
 
@@ -103,6 +120,7 @@ export function filterAndSort(memories: Memory[], query: string, filter: Filter,
     if (filter === 'plans' && !m.isPlan) return false;
     if (filter === 'all' && m.isPlan) return false;
     if (!q) return true;
+    if (q.startsWith('#') && q.length > 1) return tagsOf(m).includes(q); // a tag matches as a whole word
     return [m.title, m.city, m.country, m.description].some((f) => norm(f).includes(q));
   });
   const byDay = (a: Memory, b: Memory) => b.day.localeCompare(a.day) || b.id - a.id;

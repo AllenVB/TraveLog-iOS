@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Expenses } from '@/components/Expenses';
 import { GlassSurface } from '@/components/Glass';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
@@ -213,6 +214,7 @@ export default function MemoryDetailScreen() {
           ) : null}
 
           <PackingList memoryId={m.id} isPlan={m.isPlan} />
+          <Expenses memoryId={m.id} />
 
           {m.latitude != null && m.longitude != null ? (
             <View style={styles.mapWrap}>

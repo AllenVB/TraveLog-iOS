@@ -475,7 +475,7 @@ export default function EditMemoryScreen() {
           <TextInput
             value={description}
             onChangeText={(v) => (setDescription(v), touch())}
-            placeholder="Neler yaşadın, neler hissettin?"
+            placeholder="Neler yaşadın, neler hissettin? #yemek gibi etiket ekleyebilirsin."
             placeholderTextColor={t.textTertiary}
             style={[input, styles.multiline]}
             multiline

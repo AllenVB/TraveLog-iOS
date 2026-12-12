@@ -17,6 +17,7 @@ const FALLBACK: Partial<Record<SFSymbol, string>> = {
   'chevron.right': '›',
   'chevron.down': '⌄',
   'square.and.arrow.up': '⇪',
+  'square.and.arrow.down': '⤓',
   pencil: '✎',
   trash: '🗑',
   magnifyingglass: '⌕',

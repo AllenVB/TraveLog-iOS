@@ -17,6 +17,27 @@ export function photoUri(fileName: string): string {
   return new File(photosDir(), fileName).uri;
 }
 
+const newPhotoName = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+
+/** Size of a stored photo in bytes, or null when the file is missing. */
+export function photoSize(fileName: string): number | null {
+  const file = new File(photosDir(), fileName);
+  return file.exists ? file.size : null;
+}
+
+export function readPhoto(fileName: string): Promise<Uint8Array> {
+  return new File(photosDir(), fileName).bytes();
+}
+
+/** Stores JPEG bytes under a new name and returns it. */
+export async function writePhoto(bytes: Uint8Array): Promise<string> {
+  const name = newPhotoName();
+  const file = new File(photosDir(), name);
+  file.create();
+  await file.write(bytes);
+  return name;
+}
+
 const MAX_EDGE = 2048;
 
 /** Re-encodes to JPEG (also converts HEIC) and caps the long edge to keep storage small. */
@@ -27,7 +48,7 @@ async function importAsset(asset: ImagePicker.ImagePickerAsset): Promise<string>
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.82 });
-  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const name = newPhotoName();
   const temp = new File(saved.uri);
   await temp.copy(new File(photosDir(), name));
   if (temp.exists) temp.delete();

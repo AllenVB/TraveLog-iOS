@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/PressableScale';
+import { TravelSummary } from '@/components/TravelSummary';
 import { Button, Card, SectionTitle } from '@/components/ui';
 import { showSheet } from '@/lib/sheet';
 import { computeStats } from '@/lib/stats';
@@ -103,6 +104,8 @@ export function ProfilePage() {
           </View>
         ))}
       </View>
+
+      <TravelSummary memories={memories} />
 
       {stats.cityRanking.length > 0 ? (
         <Card style={{ marginTop: 16 }}>

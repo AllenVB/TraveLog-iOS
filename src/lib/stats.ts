@@ -11,7 +11,7 @@ export type Stats = {
   cityRanking: { city: string; count: number }[];
 };
 
-const norm = (s: string) => s.trim().toLocaleLowerCase('tr');
+export const norm = (s: string) => s.trim().toLocaleLowerCase('tr');
 
 /** Lower-case, accent-free form: "Türkiye", "TURKIYE" and "türkiye " all become "turkiye". */
 const fold = (s: string) =>
@@ -45,27 +45,29 @@ const COUNTRY_ALIASES: Record<string, string> = {
 };
 
 /**
- * A stable key per country: the ISO code when known, else a code recovered from the name
- * (aliases, or a name another memory saved together with its code), else the folded name.
+ * Builds a function giving each memory a stable country key: the ISO code when known, else a code
+ * recovered from the name (aliases, or a name another memory saved together with its code), else the
+ * folded name. Returns null for memories without a country.
  */
-function countryKeys(memories: Memory[]): string[] {
+export function countryKeyResolver(memories: Memory[]): (m: Memory) => string | null {
   const codeByName = new Map<string, string>();
   for (const m of memories) {
     if (m.countryCode && m.country.trim()) codeByName.set(fold(m.country), m.countryCode.toUpperCase());
   }
-  return memories.flatMap((m) => {
-    if (m.countryCode) return [m.countryCode.toUpperCase()];
-    if (!m.country.trim()) return [];
+  return (m) => {
+    if (m.countryCode) return m.countryCode.toUpperCase();
+    if (!m.country.trim()) return null;
     const name = fold(m.country);
-    return [COUNTRY_ALIASES[name] ?? codeByName.get(name) ?? name];
-  });
+    return COUNTRY_ALIASES[name] ?? codeByName.get(name) ?? name;
+  };
 }
 
 /** Counts distinct cities and countries independently, ignoring plans and case. */
 export function computeStats(memories: Memory[]): Stats {
   const visited = memories.filter((m) => !m.isPlan);
   const cities = new Map<string, { city: string; count: number }>();
-  const countries = new Set(countryKeys(visited));
+  const countryKey = countryKeyResolver(visited);
+  const countries = new Set(visited.map(countryKey).filter((k) => k !== null));
   for (const m of visited) {
     if (m.city.trim()) {
       const key = norm(m.city);

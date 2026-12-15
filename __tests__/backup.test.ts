@@ -58,6 +58,9 @@ jest.mock('expo-file-system', () => {
     }
   }
   class Directory extends File {
+    list() {
+      return [...mockFiles.keys()].filter((k) => k.startsWith(this.uri + '/')).map((k) => new File(k));
+    }
     create() {}
     get exists() {
       return true;
@@ -128,6 +131,14 @@ describe('backup round trip', () => {
     expect([...mockFiles.get(photoPath(result!.profile!.avatar!))!]).toEqual([9]);
   });
 
+  it('shouldRemoveEarlierBackupFilesWhenExportingAgain', async () => {
+    mockFiles.set('cache/TraveLog-yedek-2020-01-01.travelog', Uint8Array.from([1]));
+    mockFiles.set('cache/keep.txt', Uint8Array.from([1]));
+    await makeBackup();
+    expect(mockFiles.has('cache/TraveLog-yedek-2020-01-01.travelog')).toBe(false);
+    expect(mockFiles.has('cache/keep.txt')).toBe(true);
+  });
+
   it('shouldSkipExistingMemoriesAndKeepTheCurrentProfile', async () => {
     await makeBackup();
     mockDb.rows = [mockDb.rows[0]];
@@ -168,6 +179,16 @@ describe('backup format', () => {
     expect(parseManifest(body({ ...manifest, memories: [older] })).memories[0].expenses).toEqual([]);
     const bad = { ...older, expenses: [{ amount: -5, currency: 'TRY', category: 'Yemek', note: '' }] };
     expect(() => parseManifest(body({ ...manifest, memories: [bad] }))).toThrow(BackupError);
+  });
+
+  it.each([
+    { latitude: 999 },
+    { longitude: -181 },
+    { latitude: '41' },
+    { day: '2025-13-40' },
+  ])('shouldRejectUnsafeValues %j', (patch) => {
+    const entry = { ...stored(1, []), ...patch };
+    expect(() => parseManifest(body({ ...manifest, memories: [entry] }))).toThrow(BackupError);
   });
 
   it('shouldRejectForeignNewerOrMalformedFiles', () => {

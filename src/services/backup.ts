@@ -1,4 +1,4 @@
-import { File, FileMode, Paths } from 'expo-file-system';
+import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { existingCreationTimes, insertMemories, readAllMemories } from '@/db/backup';
 import type { Profile } from '@/db/settings';
@@ -35,8 +35,11 @@ export async function exportBackup(profile: Profile): Promise<void> {
     photoSizes,
   };
 
+  // Earlier exports hold every photo unencrypted, so don't leave them lying around.
+  for (const entry of new Directory(Paths.cache).list()) {
+    if (entry instanceof File && entry.uri.endsWith('.travelog')) entry.delete();
+  }
   const file = new File(Paths.cache, `TraveLog-yedek-${today()}.travelog`);
-  if (file.exists) file.delete();
   file.create();
   const handle = file.open(FileMode.ReadWrite);
   try {

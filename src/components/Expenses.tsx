@@ -121,13 +121,16 @@ export function Expenses({ memoryId }: { memoryId: number }) {
 /** Overall spending, per currency and per category. Hidden until there is an expense. */
 export function SpendingSummary() {
   const t = useTheme();
+  const { memories } = useApp();
   const [items, setItems] = useState<Expense[]>([]);
 
-  // Expenses are edited on the detail screen, so reload when this screen is shown again.
+  // Expenses are edited on the detail screen, so reload when this screen is shown again, and when
+  // memories change (deleting one from the feed removes its expenses without leaving this screen).
   useFocusEffect(
     useCallback(() => {
       void listAllExpenses().then(setItems);
-    }, []),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [memories]),
   );
 
   if (items.length === 0) return null;

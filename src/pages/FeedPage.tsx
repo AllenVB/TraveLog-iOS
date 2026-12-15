@@ -9,9 +9,9 @@ import { MemoryCard } from '@/components/MemoryCard';
 import { PressableScale } from '@/components/PressableScale';
 import { Button, Chip, EmptyState } from '@/components/ui';
 import type { Memory } from '@/db/memories';
-import { yearOf, today } from '@/lib/dates';
+import { daysBetween, formatDay, yearOf, today } from '@/lib/dates';
 import { confirmDelete, shareMemory, showSheet } from '@/lib/sheet';
-import { computeStats, filterAndSort, onThisDay, topTags, type Filter, type SortMode } from '@/lib/stats';
+import { computeStats, filterAndSort, nextTrip, onThisDay, topTags, type Filter, type SortMode } from '@/lib/stats';
 import { useApp } from '@/state/AppState';
 import { radius, TAB_BAR_HEIGHT, type as typo, useTheme } from '@/theme';
 
@@ -46,6 +46,7 @@ export function FeedPage({ onAdd }: { onAdd: () => void }) {
     return query.startsWith('#') && !list.includes(query) ? [query, ...list] : list; // keep the active tag tappable
   }, [memories, filter, query]);
   const memoriesToday = useMemo(() => onThisDay(memories), [memories]);
+  const upcoming = useMemo(() => nextTrip(memories), [memories]);
   const data = useMemo(() => filterAndSort(memories, query, filter, sort), [memories, query, filter, sort]);
 
   const open = useCallback((m: Memory) => router.push({ pathname: '/memory/[id]', params: { id: String(m.id) } }), []);
@@ -138,6 +139,23 @@ export function FeedPage({ onAdd }: { onAdd: () => void }) {
           </View>
         ))}
       </View>
+
+      {upcoming && filter === 'all' && !query ? (
+        <PressableScale onPress={() => open(upcoming)} style={styles.onThisDayWrap} accessibilityRole="button">
+          <GlassSurface tint={t.plan} style={styles.onThisDay}>
+            <Icon name="airplane.departure" size={22} color="#fff" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.otdTitle}>
+                {upcoming.day === today() ? 'Bugün yola çıkıyorsun!' : `Sıradaki gezi: ${daysBetween(today(), upcoming.day)} gün kaldı`}
+              </Text>
+              <Text style={styles.otdBody} numberOfLines={1}>
+                {upcoming.city || upcoming.title} · {formatDay(upcoming.day)}
+              </Text>
+            </View>
+            <Icon name="chevron.right" size={16} color="#fff" />
+          </GlassSurface>
+        </PressableScale>
+      ) : null}
 
       {memoriesToday.length > 0 && filter === 'all' && !query ? (
         <PressableScale onPress={() => open(memoriesToday[0])} style={styles.onThisDayWrap}>

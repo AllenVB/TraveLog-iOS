@@ -1,4 +1,4 @@
-import { computeStats, filterAndSort, onThisDay, tagsOf, topTags } from '@/lib/stats';
+import { computeStats, filterAndSort, nextTrip, onThisDay, tagsOf, topTags } from '@/lib/stats';
 import { memory } from '../test/fixtures';
 
 describe('computeStats', () => {
@@ -93,5 +93,19 @@ describe('hashtags', () => {
   it('shouldMatchWholeTagsOnly', () => {
     expect(filterAndSort(list, '#deniz', 'all', 'newest').map((m) => m.id)).toEqual([901]);
     expect(filterAndSort(list, '#yeme', 'all', 'newest')).toEqual([]);
+  });
+});
+
+describe('nextTrip', () => {
+  it('shouldPickTheClosestPlanFromTodayOn', () => {
+    const list = [
+      memory({ id: 911, isPlan: true, day: '2026-03-01' }),
+      memory({ id: 912, isPlan: true, day: '2026-02-01' }),
+      memory({ id: 913, isPlan: true, day: '2026-01-01' }),
+      memory({ id: 914, day: '2026-01-20' }),
+    ];
+    expect(nextTrip(list, '2026-01-15')?.id).toBe(912);
+    expect(nextTrip(list, '2026-03-01')?.id).toBe(911);
+    expect(nextTrip(list, '2026-04-01')).toBeNull();
   });
 });

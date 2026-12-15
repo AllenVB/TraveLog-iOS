@@ -1,7 +1,8 @@
 import { BlurView } from 'expo-blur';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 import { useApp } from '@/state/AppState';
 import { type as typo, useTheme } from '@/theme';
 import { Icon } from './Icon';
@@ -9,6 +10,14 @@ import { Button } from './ui';
 
 /** Re-lock only after the app has been away this long, so quick app switches don't nag. */
 const RELOCK_AFTER_MS = 30_000;
+
+/**
+ * Screens presented as native modals sit above the app's root view, so on iOS the cover has to live
+ * in a window-level overlay to hide them too.
+ */
+function AboveModals({ children }: { children: ReactNode }) {
+  return Platform.OS === 'ios' ? <FullWindowOverlay>{children}</FullWindowOverlay> : <>{children}</>;
+}
 
 /**
  * When the user enabled the app lock, content stays covered until Face ID / Touch ID / passcode
@@ -65,7 +74,8 @@ export function LockGate({ children }: { children: ReactNode }) {
     <View style={{ flex: 1 }}>
       {children}
       {showLock || obscured ? (
-        <View style={StyleSheet.absoluteFill}>
+        <AboveModals>
+          <View style={StyleSheet.absoluteFill}>
           <BlurView intensity={80} tint={t.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
           {showLock ? (
             <View style={styles.center}>
@@ -79,7 +89,8 @@ export function LockGate({ children }: { children: ReactNode }) {
               <Button title="Kilidi aç" icon="faceid" onPress={() => void unlock()} style={{ alignSelf: 'stretch', marginTop: 12 }} />
             </View>
           ) : null}
-        </View>
+          </View>
+        </AboveModals>
       ) : null}
     </View>
   );

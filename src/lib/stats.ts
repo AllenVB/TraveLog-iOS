@@ -93,6 +93,11 @@ export function onThisDay(memories: Memory[], day: DayString = today()): Memory[
   return memories.filter((m) => !m.isPlan && monthDay(m.day) === monthDay(day) && yearOf(m.day) < yearOf(day));
 }
 
+/** The closest trip plan that is today or later. */
+export function nextTrip(memories: Memory[], day: DayString = today()): Memory | null {
+  return memories.filter((m) => m.isPlan && m.day >= day).sort((a, b) => a.day.localeCompare(b.day))[0] ?? null;
+}
+
 const HASHTAG = /#[^\s#.,;:!?()"']+/g;
 
 /** Hashtags written in a memory's title or story, lower-cased and without repeats. */

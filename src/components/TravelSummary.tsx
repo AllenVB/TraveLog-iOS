@@ -31,6 +31,8 @@ export function TravelSummary({ memories }: { memories: Memory[] }) {
       trips: trips(memories),
       years: yearlyRecap(memories),
       badges: badges(memories),
+      // Newest first, matching the order memories are listed in.
+      photos: memories.flatMap((m) => (m.isPlan ? [] : m.photos.map((file) => ({ file, memoryId: m.id, title: m.title })))).slice(0, 9),
     }),
     [memories],
   );
@@ -125,6 +127,25 @@ export function TravelSummary({ memories }: { memories: Memory[] }) {
         </View>
       </Card>
 
+      {data.photos.length > 0 ? (
+        <Card style={styles.card}>
+          <SectionTitle>Son fotoğraflar</SectionTitle>
+          <View style={styles.grid}>
+            {data.photos.map((p) => (
+              <PressableScale
+                key={p.file}
+                style={styles.gridCell}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={`${p.title} anısını aç`}
+                onPress={() => router.push({ pathname: '/memory/[id]', params: { id: String(p.memoryId) } })}
+              >
+                <Image source={{ uri: photoUri(p.file) }} style={styles.gridPhoto} contentFit="cover" />
+              </PressableScale>
+            ))}
+          </View>
+        </Card>
+      ) : null}
+
       {data.trips.length > 0 ? (
         <Card style={styles.card}>
           <SectionTitle>Geziler</SectionTitle>
@@ -200,5 +221,8 @@ const styles = StyleSheet.create({
   continentTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   badge: { width: '31%', flexGrow: 1, alignItems: 'center', gap: 4, padding: 10, borderRadius: radius.md, borderWidth: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  gridCell: { width: '31.8%', aspectRatio: 1 },
+  gridPhoto: { width: '100%', height: '100%', borderRadius: radius.sm },
   year: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
 });

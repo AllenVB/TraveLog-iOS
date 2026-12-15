@@ -10,6 +10,7 @@ import { GlassSurface } from '@/components/Glass';
 import { GlassButton } from '@/components/GlassButton';
 import { Icon } from '@/components/Icon';
 import { PackingList } from '@/components/PackingList';
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
 import { getMemory, markPlanDone, setPlaceVisited, type MemoryDetail } from '@/db/memories';
 import { daysBetween, formatDay, today } from '@/lib/dates';
@@ -27,6 +28,7 @@ export default function MemoryDetailScreen() {
   const { toggleFavorite, remove, refresh, haptic } = useApp();
   const [memory, setMemory] = useState<MemoryDetail | null | undefined>(undefined);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [scrollY] = useState(() => new Animated.Value(0));
   const heroHeight = Math.round(height * 0.56);
 
@@ -120,8 +122,10 @@ export default function MemoryDetailScreen() {
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={(e) => setPhotoIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
             >
-              {m.photos.map((p) => (
-                <Image key={p} source={{ uri: photoUri(p) }} style={{ width, height: heroHeight }} contentFit="cover" transition={200} />
+              {m.photos.map((p, i) => (
+                <Pressable key={p} onPress={() => setViewing(i)} accessibilityRole="imagebutton" accessibilityLabel={`Fotoğraf ${i + 1}, tam ekran aç`}>
+                  <Image source={{ uri: photoUri(p) }} style={{ width, height: heroHeight }} contentFit="cover" transition={200} />
+                </Pressable>
               ))}
             </ScrollView>
           ) : (
@@ -233,6 +237,8 @@ export default function MemoryDetailScreen() {
           ) : null}
         </View>
       </Animated.ScrollView>
+
+      {viewing !== null ? <PhotoViewer photos={m.photos} start={viewing} onClose={() => setViewing(null)} /> : null}
 
       {/* Floating glass controls */}
       <View style={[styles.topBar, { top: insets.top + 6 }]} pointerEvents="box-none">

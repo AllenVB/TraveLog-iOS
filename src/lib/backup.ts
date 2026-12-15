@@ -74,7 +74,12 @@ const amount = (v: unknown): number => {
   if (typeof v !== 'number' || !Number.isInteger(v) || v <= 0) throw invalid();
   return v;
 };
-const coordinate = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+/** An out-of-range coordinate would crash the native map, so it is rejected rather than stored. */
+const coordinate = (v: unknown, limit: number): number | null => {
+  if (v === null) return null;
+  if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > limit) throw invalid();
+  return v;
+};
 
 /** Parses and validates the JSON manifest; the file is untrusted input. */
 export function parseManifest(bytes: Uint8Array): Manifest {
@@ -109,15 +114,15 @@ export function parseManifest(bytes: Uint8Array): Manifest {
     memories: list(root.memories).map((entry) => {
       const m = obj(entry);
       const day = str(m.day);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || typeof m.createdAt !== 'number') throw invalid();
+      if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(day) || typeof m.createdAt !== 'number') throw invalid();
       return {
         title: str(m.title),
         description: str(m.description),
         city: str(m.city),
         country: str(m.country),
         countryCode: str(m.countryCode),
-        latitude: coordinate(m.latitude),
-        longitude: coordinate(m.longitude),
+        latitude: coordinate(m.latitude, 90),
+        longitude: coordinate(m.longitude, 180),
         weather: m.weather === null ? null : str(m.weather),
         day,
         isFavorite: m.isFavorite === true,
